@@ -3,6 +3,7 @@ import { type Session, getSession } from '../session';
 import { createTokenDetail } from '../ui/tokenDetail';
 import { embeddingsScene } from './embeddings';
 import { placeholderScene } from './placeholder';
+import { attentionScene } from './attention';
 import { positionalScene } from './positional';
 import { tokenizationScene } from './tokenization';
 import { trainingChapter } from './training';
@@ -55,7 +56,7 @@ const upcoming: [string, string, string, string[]][] = [
 export function buildChapters(session: Session): Chapter[] {
   return [
     ...inputChapters(session),
-    ...upcoming.map(([id, title, summary, words]) => ({ id, title, summary, scene: placeholderScene(title, words) })),
+    ...upcoming.map(([id, title, summary, words]) => ({ id, title, summary, scene: id === 'attention' ? attentionScene() : placeholderScene(title, words) })),
     trainingChapter,
   ];
 }
