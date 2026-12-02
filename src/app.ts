@@ -56,6 +56,18 @@ export function renderApp(
       <div id="top"></div>
       <div id="hero-slot"></div>
       <div id="chapters"></div>
+      <section class="references" id="references" aria-labelledby="references-h">
+        <h2 id="references-h">References</h2>
+        <ol class="reference-list">
+          <li>Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., Kaiser, Ł., Polosukhin, I.
+            (2017). <cite>Attention Is All You Need.</cite>
+            <a href="https://arxiv.org/abs/1706.03762" rel="noopener">arXiv:1706.03762</a>
+            (<a href="https://arxiv.org/pdf/1706.03762" rel="noopener">PDF</a>)</li>
+          <li>Serret, M. F. (2026). <cite>Understanding Transformers and Attention Mechanisms: An Introduction for Applied Mathematicians.</cite>
+            <a href="https://arxiv.org/abs/2604.00965" rel="noopener">arXiv:2604.00965</a>
+            (<a href="https://arxiv.org/pdf/2604.00965" rel="noopener">PDF</a>)</li>
+        </ol>
+      </section>
     </main>
     <footer class="site-footer">
       <p>LLM Explained: a tiny transformer, running live in your browser.
