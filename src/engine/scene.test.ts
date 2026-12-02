@@ -58,7 +58,7 @@ describe('Scene', () => {
 describe('chapters and scroll helpers', () => {
   it('has placeholder chapters for every topic', () => {
     expect(chapters.map((c) => c.id)).toEqual([
-      'tokenization', 'embeddings', 'positional-encoding', 'attention', 'multi-head',
+      'tokenization', 'embeddings', 'positional-encoding', 'attention', 'transformer-block', 'multi-head',
       'mlp', 'residual-layernorm', 'output', 'training',
     ]);
   });

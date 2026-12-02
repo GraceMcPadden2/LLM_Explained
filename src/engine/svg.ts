@@ -174,6 +174,26 @@ export function vector(parent: Element, o: VectorOpts): Grid {
   return matrix(parent, { x: o.x, y: o.y, rows, cell: o.cell, cellW: o.cellW, cellH: o.cellH, gap: o.gap, min: o.min, max: o.max, color: o.color });
 }
 
+export interface LabelOpts {
+  x: number;
+  y: number;
+  text: string;
+  size?: number;
+  color?: string;
+  anchor?: 'start' | 'middle' | 'end';
+  mono?: boolean;
+}
+
+/** A text label in the scene's palette. Returns the element so scenes can update `textContent`. */
+export function label(parent: Element, o: LabelOpts): SVGTextElement {
+  const t = el('text', {
+    x: o.x, y: o.y, 'text-anchor': o.anchor ?? 'start', fill: o.color ?? '#e8ebf2', 'font-size': o.size ?? 13,
+    'font-family': o.mono ? 'ui-monospace, Menlo, monospace' : 'system-ui, sans-serif',
+  }, parent);
+  t.textContent = o.text;
+  return t;
+}
+
 export interface ArrowOpts {
   from: [number, number];
   to: [number, number];
