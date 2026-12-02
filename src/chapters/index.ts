@@ -3,6 +3,7 @@ import { type Session, getSession } from '../session';
 import { createTokenDetail } from '../ui/tokenDetail';
 import { embeddingsScene } from './embeddings';
 import { placeholderScene } from './placeholder';
+import { attentionScene } from './attention';
 import { blockOverviewScene } from './blockOverview';
 import { mlpScene } from './mlp';
 import { multiHeadScene } from './multiHead';
@@ -23,6 +24,7 @@ export interface Chapter {
 /** Real scenes by chapter id; chapters without one still use the placeholder. */
 const SCENES: Record<string, () => SceneDefinition> = {
   'transformer-block': blockOverviewScene,
+  attention: attentionScene,
   'multi-head': multiHeadScene,
   mlp: mlpScene,
   'residual-layernorm': residualScene,

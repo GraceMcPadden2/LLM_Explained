@@ -13,7 +13,7 @@ export interface SceneDefinition {
   build(svg: SVGSVGElement, ctx: SceneContext): (time: number) => void;
 }
 
-/** Handed to `build` so scenes can add interactive controls and ask for a redraw when state changes. */
+/** Handed to `build` so scenes can add interactive controls, add their own DOM, and ask for a redraw when state changes. */
 export interface SceneContext {
   /** Container (above the playback controls) for selectors, sliders, etc. */
   options: HTMLElement;
@@ -21,6 +21,8 @@ export interface SceneContext {
   requestRender(): void;
   /** Re-render the current frame (e.g. after the scene's data changed). */
   redraw(): void;
+  /** Container below the transport controls, for scene-specific inputs and panels. */
+  extra: HTMLElement;
 }
 
 export interface SceneOptions {
@@ -112,6 +114,7 @@ export class Scene {
           <input type="range" min="0" max="1000" value="0" step="1" aria-label="Scrub timeline" />
           <span class="scene-time" aria-hidden="true"></span>
         </div>
+        <div class="scene-extra"></div>
       </div>
       <aside class="scene-caption" aria-labelledby="${id}-cap">
         <h3 id="${id}-cap" class="scene-step"></h3>
@@ -129,7 +132,12 @@ export class Scene {
     const svg = createCanvas(def.width, def.height, def.title);
     canvas.appendChild(svg);
     const redraw = () => this.sync();
-    this.render = def.build(svg, { options: q('.scene-options'), requestRender: redraw, redraw });
+    this.render = def.build(svg, {
+      options: q('.scene-options'),
+      extra: q('.scene-extra'),
+      requestRender: redraw,
+      redraw,
+    });
 
     this.playBtn.addEventListener('click', () => this.togglePlay());
     q('[data-act=back]').addEventListener('click', () => this.timeline.stepBack());
