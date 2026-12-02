@@ -43,7 +43,7 @@ export function renderApp(
       <label class="scroll-toggle">
         <input type="checkbox" id="scroll-sync" /> Scroll drives animation
       </label>
-      <div class="text-bar">
+      <div class="text-bar" id="text-bar">
         <label for="sentence">Your sentence</label>
         <input id="sentence" type="text" maxlength="${MAX_TEXT_LENGTH}" autocomplete="off" spellcheck="false"
                placeholder="Type a sentence…" aria-describedby="sentence-hint" />
@@ -90,6 +90,15 @@ export function renderApp(
       copyStatus.textContent = 'Copy failed: the address bar now holds the link';
     }
   });
+
+  // The header sentence bar stays collapsed while the full-screen landing is in view.
+  const landing = root.querySelector<HTMLElement>('#landing')!;
+  const textBar = root.querySelector('#text-bar')!;
+  const updateLanding = () => {
+    const inView = landing.getBoundingClientRect().bottom > window.innerHeight * 0.25;
+    root.classList.toggle('landing-active', inView);
+    textBar.toggleAttribute('inert', inView);
+  };
 
   const navList = root.querySelector('.nav-list')!;
   const container = root.querySelector('#chapters')!;
@@ -235,6 +244,7 @@ export function renderApp(
       const r = sections[activeIndex].getBoundingClientRect();
       scenes[activeIndex]?.setProgress(sectionProgress(r.top, r.height, window.innerHeight));
     }
+    updateLanding();
     scheduleHash();
   }
   window.addEventListener('scroll', onScroll, { passive: true });

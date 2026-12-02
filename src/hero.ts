@@ -1,5 +1,6 @@
 import type { ChapterMeta } from './chapters/manifest';
-import type { Session } from './session';
+import { DEFAULT_TEXT, MAX_TEXT_LENGTH, type Session } from './session';
+import { openChapter } from './chapters/nav';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -30,13 +31,23 @@ export function renderHero(metas: ChapterMeta[], session: Session): HTMLElement 
   section.className = 'hero';
   section.setAttribute('aria-labelledby', 'hero-title');
   section.innerHTML = `
-    <p class="eyebrow">An animated, interactive guide</p>
-    <h1 id="hero-title">How an LLM <span>Transformer</span> Works</h1>
-    <p class="hero-lead">Follow one sentence from raw text to a predicted next token: tokens, embeddings, attention and everything in between. Every number you see is computed live by a real, tiny transformer running in your browser.</p>
-    <p class="hero-actions">
-      <a class="button" href="#tokenization" data-chapter="tokenization">Start the story <span aria-hidden="true">→</span></a>
-      <a class="button button-quiet" href="#output" data-chapter="output">Jump to predictions</a>
-    </p>
+    <div class="landing" id="landing">
+      <p class="eyebrow">An animated, interactive guide</p>
+      <h1 id="hero-title">How an LLM <span>Transformer</span> Works</h1>
+      <p class="hero-lead">Follow one sentence from raw text to a predicted next token. Every number you see is computed live by a real, tiny transformer running in your browser.</p>
+      <form class="landing-form" id="landing-form" autocomplete="off">
+        <label for="landing-sentence">Start with your own sentence</label>
+        <input id="landing-sentence" class="landing-input" type="text" maxlength="${MAX_TEXT_LENGTH}" spellcheck="false"
+               placeholder="${esc(DEFAULT_TEXT)}" aria-describedby="landing-hint" />
+        <p class="landing-hint" id="landing-hint">Up to ${MAX_TEXT_LENGTH} characters. Leave it empty to use the example.</p>
+        <div class="hero-actions">
+          <button type="submit" class="button button-large">Begin <span aria-hidden="true">→</span></button>
+          <button type="button" class="button button-quiet" id="landing-example">Use the example: “${esc(DEFAULT_TEXT)}”</button>
+        </div>
+      </form>
+      <button type="button" class="landing-more" id="landing-more">See the pipeline <span aria-hidden="true">↓</span></button>
+    </div>
+    <div class="overview" id="overview" tabindex="-1">
     <figure class="pipeline">
       <figcaption>The whole pipeline at a glance. Select any stage to jump to its chapter.</figcaption>
       <ol class="pipeline-flow" aria-label="Transformer pipeline, in order">
@@ -56,7 +67,30 @@ export function renderHero(metas: ChapterMeta[], session: Session): HTMLElement 
         <a href="#${training.id}" data-chapter="${training.id}"><span class="pipeline-num" aria-hidden="true">${training.num}</span> Training</a>
         <span>is how the weights behind every stage got their values.</span>
       </p>
-    </figure>`;
+    </figure>
+    </div>`;
+
+  const input = section.querySelector<HTMLInputElement>('#landing-sentence')!;
+  input.value = session.current.text;
+  const begin = (text: string) => {
+    session.setText(text);
+    input.value = session.current.text;
+    openChapter('tokenization', session);
+  };
+  section.querySelector('#landing-form')!.addEventListener('submit', (e) => {
+    e.preventDefault();
+    begin(input.value);
+  });
+  section.querySelector('#landing-example')!.addEventListener('click', () => begin(DEFAULT_TEXT));
+  section.querySelector('#landing-more')!.addEventListener('click', () => {
+    const overview = section.querySelector<HTMLElement>('#overview')!;
+    overview.scrollIntoView?.();
+    overview.focus({ preventScroll: true });
+  });
+  // Keep the landing box in step when the sentence is edited elsewhere (header bar, generate).
+  session.subscribe('text', () => {
+    if (document.activeElement !== input) input.value = session.current.text;
+  });
 
   const sentence = section.querySelector('#hero-sentence')!;
   const show = () => (sentence.textContent = session.current.effectiveText);
