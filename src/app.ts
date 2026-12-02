@@ -50,7 +50,11 @@ export function renderApp(root: HTMLElement, chapters: Chapter[], session: Sessi
     hint.textContent = usingExample ? 'Empty: showing an example' : `${trace.tokens.length} tokens`;
   };
   input.addEventListener('input', () => session.setText(input.value));
-  session.subscribe('text', updateHint);
+  session.subscribe('text', () => {
+    // Keep the box in step when the page changes the sentence (e.g. "Generate next token").
+    if (input.value !== session.current.text) input.value = session.current.text;
+    updateHint();
+  });
   updateHint();
 
   const navList = root.querySelector('.nav-list')!;
