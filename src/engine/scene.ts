@@ -13,12 +13,14 @@ export interface SceneDefinition {
   build(svg: SVGSVGElement, ctx: SceneContext): (time: number) => void;
 }
 
-/** Handed to `build` so scenes can add interactive controls and ask for a redraw when they change. */
+/** Handed to `build` so scenes can add interactive controls and ask for a redraw when state changes. */
 export interface SceneContext {
   /** Container (above the playback controls) for selectors, sliders, etc. */
   options: HTMLElement;
   /** Redraw the current frame after scene state (selected head, token…) changed. */
   requestRender(): void;
+  /** Re-render the current frame (e.g. after the scene's data changed). */
+  redraw(): void;
 }
 
 export interface SceneOptions {
@@ -126,7 +128,8 @@ export class Scene {
     const canvas = q('.scene-canvas');
     const svg = createCanvas(def.width, def.height, def.title);
     canvas.appendChild(svg);
-    this.render = def.build(svg, { options: q('.scene-options'), requestRender: () => this.sync() });
+    const redraw = () => this.sync();
+    this.render = def.build(svg, { options: q('.scene-options'), requestRender: redraw, redraw });
 
     this.playBtn.addEventListener('click', () => this.togglePlay());
     q('[data-act=back]').addEventListener('click', () => this.timeline.stepBack());

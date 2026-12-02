@@ -133,7 +133,7 @@ export function blockOverviewScene(): SceneDefinition {
       const stageTitles = ['input x', 'after layer norm 1', 'attention output', "x′ = x + attention", 'after layer norm 2', 'MLP output', 'block output x″'];
       const stageForPart = [0, 1, 2, 3, 4, 5, 6, 6];
       const scale = { v: 1 };
-      const strip = vector(svg, { x: (W - model.config.dModel * 10) / 2, y: 338, values: new Array<number>(model.config.dModel).fill(0), cell: 10, colorFn: (v) => divergingColor(v, scale.v) });
+      const strip = vector(svg, { x: (W - model.config.dModel * 10) / 2, y: 338, values: new Array<number>(model.config.dModel).fill(0), cell: 10, color: (v) => divergingColor(v, scale.v) });
       const stripLbl = label(svg, { x: W / 2, y: 330, text: '', size: 12, anchor: 'middle', color: '#ffd34d' });
       const dot = el('circle', { r: 7, cy: cy - 52, fill: '#ffd34d', stroke: '#000', 'stroke-width': 1.5, cx: geo[0].cx }, svg);
 

@@ -45,7 +45,7 @@ export function mlpScene(): SceneDefinition {
       const scales = { inp: 1, hid: 1, out: 1 };
 
       label(svg, { x: 30, y: 22, text: `input: layer-normed token (${dModel})`, size: 12, color: '#9aa3b8' });
-      const input = vector(svg, { x: 30, y: 30, values: zeros(dModel), cell: 10, colorFn: (v) => divergingColor(v, scales.inp) });
+      const input = vector(svg, { x: 30, y: 30, values: zeros(dModel), cell: 10, color: (v) => divergingColor(v, scales.inp) });
 
       const a1 = arrow(svg, { from: [270, 50], to: [270, 92] });
       const lblW1 = label(svg, { x: 284, y: 76, text: `× W₁  → ${dFF / dModel}× wider`, size: 13, color: '#ffd34d' });
@@ -55,7 +55,7 @@ export function mlpScene(): SceneDefinition {
       const hidden = matrix(gridG, {
         x: 30, y: 108,
         rows: Array.from({ length: rows }, () => zeros(cols)),
-        cell: 20, colorFn: (v) => divergingColor(v, scales.hid),
+        cell: 20, color: (v) => divergingColor(v, scales.hid),
       });
       const sel = el('rect', { width: 18, height: 18, rx: 3, fill: 'none', stroke: '#fff', 'stroke-width': 2.5 }, gridG);
       const lblCount = label(svg, { x: 30, y: 292, text: '', size: 12, color: '#ffd34d' });
@@ -63,7 +63,7 @@ export function mlpScene(): SceneDefinition {
       const a2 = arrow(svg, { from: [270, 300], to: [270, 342] });
       const lblW2 = label(svg, { x: 284, y: 326, text: `× W₂  → back to ${dModel}`, size: 13, color: '#ffd34d' });
       const lblOut = label(svg, { x: 30, y: 358, text: `MLP output (${dModel}) → added to the residual stream`, size: 12, color: '#83c167' });
-      const out = vector(svg, { x: 30, y: 366, values: zeros(dModel), cell: 10, colorFn: (v) => divergingColor(v, scales.out) });
+      const out = vector(svg, { x: 30, y: 366, values: zeros(dModel), cell: 10, color: (v) => divergingColor(v, scales.out) });
 
       // --- GELU curve panel ---------------------------------------------
       const px = 560, py = 130, pw = 210, ph = 160, R = 3;

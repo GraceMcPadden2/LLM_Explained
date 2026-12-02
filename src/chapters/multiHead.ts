@@ -52,7 +52,7 @@ export function multiHeadScene(): SceneDefinition {
       const bx = 100;
       const by = 52;
       const big = el('g', {}, svg);
-      const bigGrid = matrix(big, { x: bx, y: by, rows: zeroRows, cell: bigCell, colorFn: (v) => heatColor(v, 0, 1) });
+      const bigGrid = matrix(big, { x: bx, y: by, rows: zeroRows, cell: bigCell, color: (v) => heatColor(v, 0, 1) });
       const bigTitle = label(big, { x: bx, y: 20, text: '', size: 15, color: HEAD_COLORS[0] });
       const bigRow = el('rect', { fill: 'none', stroke: '#fff', 'stroke-width': 2, rx: 3 }, big);
       names.forEach((n, i) => {
@@ -69,7 +69,7 @@ export function multiHeadScene(): SceneDefinition {
         const frame = el('rect', {
           x: x - 4, y: y - 4, width: T * miniCell + 6, height: T * miniCell + 6, rx: 4, fill: 'none', 'stroke-width': 2,
         }, g);
-        const grid = matrix(g, { x, y, rows: zeroRows, cell: miniCell, colorFn: (v) => heatColor(v, 0, 1) });
+        const grid = matrix(g, { x, y, rows: zeroRows, cell: miniCell, color: (v) => heatColor(v, 0, 1) });
         const row = el('rect', {
           x, y, width: T * miniCell - 2, height: miniCell - 2, fill: 'none', stroke: '#fff', 'stroke-width': 1.5,
         }, g);
@@ -82,7 +82,7 @@ export function multiHeadScene(): SceneDefinition {
       const outScale = { value: 1 };
       const heads = Array.from({ length: nHeads }, (_, h) => {
         const v = vector(svg, {
-          x: 30 + h * 156, y: 284, values: zeroVec, cell: 12, colorFn: (x) => divergingColor(x, outScale.value),
+          x: 30 + h * 156, y: 284, values: zeroVec, cell: 12, color: (x) => divergingColor(x, outScale.value),
         });
         const frame = el('rect', { x: -2, y: -2, width: dHead * 12 + 2, height: 16, rx: 3, fill: 'none', stroke: HEAD_COLORS[h], 'stroke-width': 2 }, v.g);
         return { v, frame };
@@ -92,7 +92,7 @@ export function multiHeadScene(): SceneDefinition {
       const woArrow = arrow(svg, { from: [330, 352], to: [330, 396] });
       const lblWo = label(svg, { x: 346, y: 380, text: `× Wₒ  (${dModel}×${dModel})`, size: 13, color: '#ffd34d' });
       const outScale2 = { value: 1 };
-      const out = vector(svg, { x: 30, y: 404, values: new Array<number>(dModel).fill(0), cell: 12, colorFn: (x) => divergingColor(x, outScale2.value) });
+      const out = vector(svg, { x: 30, y: 404, values: new Array<number>(dModel).fill(0), cell: 12, color: (x) => divergingColor(x, outScale2.value) });
       const lblOut = label(svg, { x: 662, y: 416, text: 'attention output', size: 12, color: '#83c167' });
       const legend = label(svg, { x: 30, y: 442, text: 'red = negative, blue = positive', size: 11, color: '#9aa3b8' });
 

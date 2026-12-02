@@ -49,7 +49,7 @@ export function residualScene(): SceneDefinition {
       const rowsG = rowDefs.map((r) => {
         const g = el('g', {}, svg);
         label(g, { x: X0 - 10, y: r.y + 10, text: r.text, size: 12, anchor: 'end', color: r.col });
-        const v = vector(g, { x: X0, y: r.y, values: zeros, cell: 10, colorFn: color });
+        const v = vector(g, { x: X0, y: r.y, values: zeros, cell: 10, color });
         return { g, v };
       });
       const plus1 = label(svg, { x: X0 - 150, y: 56, text: '+', size: 20, color: '#ffd34d' });
