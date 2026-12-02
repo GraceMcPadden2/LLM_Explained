@@ -1,5 +1,6 @@
 import type { SceneDefinition } from '../engine/scene';
 import { placeholderScene } from './placeholder';
+import { attentionScene } from './attention';
 
 export interface Chapter {
   id: string;
@@ -22,5 +23,5 @@ export const chapters: Chapter[] = [
   id: id as string,
   title: title as string,
   summary: summary as string,
-  scene: placeholderScene(title as string, words as string[]),
+  scene: id === 'attention' ? attentionScene() : placeholderScene(title as string, words as string[]),
 }));

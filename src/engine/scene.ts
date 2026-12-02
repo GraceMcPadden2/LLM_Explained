@@ -9,8 +9,18 @@ export interface SceneDefinition {
   steps: Step[];
   width?: number;
   height?: number;
-  /** Build static SVG content once; return a pure `render(t)` used for every frame. */
-  build(svg: SVGSVGElement): (time: number) => void;
+  /**
+   * Build SVG content once; return a pure `render(t)` used for every frame.
+   * Interactive scenes can use `host` to add their own DOM and redraw on input.
+   */
+  build(svg: SVGSVGElement, host: SceneHost): (time: number) => void;
+}
+
+export interface SceneHost {
+  /** Container below the transport controls, for scene-specific inputs and panels. */
+  extra: HTMLElement;
+  /** Redraw the current frame (call after changing scene-internal state). */
+  rerender(): void;
 }
 
 export interface SceneOptions {
@@ -101,6 +111,7 @@ export class Scene {
           <input type="range" min="0" max="1000" value="0" step="1" aria-label="Scrub timeline" />
           <span class="scene-time" aria-hidden="true"></span>
         </div>
+        <div class="scene-extra"></div>
       </div>
       <aside class="scene-caption" aria-labelledby="${id}-cap">
         <h3 id="${id}-cap" class="scene-step"></h3>
@@ -117,7 +128,10 @@ export class Scene {
     const canvas = q('.scene-canvas');
     const svg = createCanvas(def.width, def.height, def.title);
     canvas.appendChild(svg);
-    this.render = def.build(svg);
+    this.render = def.build(svg, {
+      extra: q('.scene-extra'),
+      rerender: () => this.render(this.displayTime),
+    });
 
     this.playBtn.addEventListener('click', () => this.togglePlay());
     q('[data-act=back]').addEventListener('click', () => this.timeline.stepBack());
