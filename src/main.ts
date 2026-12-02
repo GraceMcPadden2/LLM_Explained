@@ -1,5 +1,7 @@
 import './style.css';
-import { renderLanding } from './landing';
+import './engine/engine.css';
+import { renderApp } from './app';
+import { chapters } from './chapters';
 
 const root = document.getElementById('app');
-if (root) renderLanding(root);
+if (root) renderApp(root, chapters);

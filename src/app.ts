@@ -1,0 +1,81 @@
+import { Scene } from './engine/scene';
+import type { Chapter } from './chapters';
+
+/** Which chapter is "current" given each section's top offset from the viewport. Pure for testing. */
+export function activeChapterIndex(tops: number[], threshold: number): number {
+  let idx = 0;
+  tops.forEach((top, i) => {
+    if (top <= threshold) idx = i;
+  });
+  return idx;
+}
+
+/** Fraction (0..1) of a section scrolled through, from its viewport rect. Pure for testing. */
+export function sectionProgress(top: number, height: number, viewport: number): number {
+  const span = height - viewport;
+  if (span <= 0) return top <= 0 ? 1 : 0;
+  return Math.min(1, Math.max(0, -top / span));
+}
+
+export function renderApp(root: HTMLElement, chapters: Chapter[]): void {
+  root.innerHTML = `
+    <a class="skip-link" href="#chapters">Skip to chapters</a>
+    <header class="site-header">
+      <a class="brand" href="#top">LLM <span>Explained</span></a>
+      <nav aria-label="Chapters"><ol class="nav-list"></ol></nav>
+      <label class="scroll-toggle">
+        <input type="checkbox" id="scroll-sync" /> Scroll drives animation
+      </label>
+    </header>
+    <main id="top">
+      <section class="hero">
+        <h1>How an LLM <span>Transformer</span> Works</h1>
+        <p>A visual, animated walkthrough of tokens, embeddings, attention, and everything in between.</p>
+      </section>
+      <div id="chapters"></div>
+    </main>`;
+
+  const navList = root.querySelector('.nav-list')!;
+  const container = root.querySelector('#chapters')!;
+  const syncBox = root.querySelector<HTMLInputElement>('#scroll-sync')!;
+  const scenes: Scene[] = [];
+  const sections: HTMLElement[] = [];
+  const links: HTMLAnchorElement[] = [];
+
+  chapters.forEach((ch, i) => {
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    a.href = `#${ch.id}`;
+    a.textContent = ch.title;
+    li.appendChild(a);
+    navList.appendChild(li);
+    links.push(a);
+
+    const section = document.createElement('section');
+    section.className = 'chapter';
+    section.id = ch.id;
+    section.setAttribute('aria-labelledby', `${ch.id}-h`);
+    section.innerHTML = `<h2 id="${ch.id}-h"><span class="chapter-num">${i + 1}</span> ${ch.title}</h2><p class="chapter-summary">${ch.summary}</p>`;
+    const scene = new Scene(ch.scene);
+    section.appendChild(scene.root);
+    container.appendChild(section);
+    scenes.push(scene);
+    sections.push(section);
+  });
+
+  const onScroll = () => {
+    const tops = sections.map((s) => s.getBoundingClientRect().top);
+    const active = activeChapterIndex(tops, window.innerHeight * 0.4);
+    links.forEach((a, i) => (i === active ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+    if (syncBox.checked) {
+      const r = sections[active].getBoundingClientRect();
+      scenes[active].setProgress(sectionProgress(r.top, r.height, window.innerHeight));
+    }
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  syncBox.addEventListener('change', () => {
+    root.classList.toggle('scroll-sync', syncBox.checked);
+    onScroll();
+  });
+  onScroll();
+}
