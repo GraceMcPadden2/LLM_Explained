@@ -140,6 +140,8 @@ export function renderApp(
       body.replaceChildren(frag);
       scenes[i] = scene;
       state[i] = 'ready';
+      // Chapters above a deep-linked one change the page height as they load: keep the target in place.
+      realign();
       onScroll();
     } catch {
       state[i] = 'idle';
@@ -186,6 +188,11 @@ export function renderApp(
     hashTimer = window.setTimeout(() => writeHash(), 250);
   }
 
+  let navTarget = -1;
+  const realign = () => {
+    if (navigating && navTarget >= 0) sections[navTarget].scrollIntoView?.({ behavior: 'instant' });
+  };
+
   /** Apply `#chapter?t=sentence`: set the sentence, load the chapter and bring it into view. */
   const applyRoute = (hash: string) => {
     const route = parseHash(hash);
@@ -193,11 +200,9 @@ export function renderApp(
     const i = metas.findIndex((m) => m.id === route.chapter);
     if (i < 0) return;
     navigating = true;
-    const go = () => {
-      if (navigating) sections[i].scrollIntoView?.();
-    };
-    go();
-    void mount(i).then(() => requestAnimationFrame(go));
+    navTarget = i;
+    sections[i].scrollIntoView?.();
+    void mount(i).then(() => requestAnimationFrame(realign));
   };
   window.addEventListener('hashchange', () => applyRoute(location.hash));
   window.addEventListener('popstate', () => applyRoute(location.hash));
