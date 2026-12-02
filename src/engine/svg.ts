@@ -47,6 +47,12 @@ export function heatColor(v: number, min = 0, max = 1): string {
   return mixColor(HEAT_LOW, HEAT_HIGH, t);
 }
 
+/** Diverging color for signed values: red for negative, blue for positive, dark at zero. `max` is the magnitude mapped to full color. */
+export function divergingColor(v: number, max = 1): string {
+  const t = max === 0 ? 0 : Math.max(-1, Math.min(1, v / max));
+  return t >= 0 ? mixColor(HEAT_LOW, HEAT_HIGH, t) : mixColor(HEAT_LOW, '#fc6255', -t);
+}
+
 export interface Primitive {
   g: SVGGElement;
   /** Set opacity 0..1. */
@@ -100,6 +106,8 @@ export interface VectorOpts {
   min?: number;
   max?: number;
   vertical?: boolean;
+  /** Custom value-to-color mapping (e.g. `divergingColor`); overrides min/max. */
+  colorFn?: (v: number) => string;
 }
 
 export interface Grid extends Primitive {
@@ -109,24 +117,25 @@ export interface Grid extends Primitive {
 /** Heatmap grid; `rows` is row-major. */
 export function matrix(
   parent: Element,
-  o: { x: number; y: number; rows: number[][]; cell?: number; min?: number; max?: number },
+  o: { x: number; y: number; rows: number[][]; cell?: number; min?: number; max?: number; colorFn?: (v: number) => string },
 ): Grid {
   const cell = o.cell ?? 24;
   const p = primitive(parent, o.x, o.y);
   const rects: SVGRectElement[][] = [];
   const min = o.min ?? 0;
   const max = o.max ?? 1;
+  const colorOf = o.colorFn ?? ((v: number) => heatColor(v, min, max));
   o.rows.forEach((row, r) => {
     rects[r] = row.map((v, c) =>
       el('rect', {
-        x: c * cell, y: r * cell, width: cell - 2, height: cell - 2, rx: 3, fill: heatColor(v, min, max),
+        x: c * cell, y: r * cell, width: cell - 2, height: cell - 2, rx: 3, fill: colorOf(v),
       }, p.g),
     );
   });
   return {
     ...p,
     setValues(values) {
-      values.forEach((row, r) => row.forEach((v, c) => rects[r]?.[c]?.setAttribute('fill', heatColor(v, min, max))));
+      values.forEach((row, r) => row.forEach((v, c) => rects[r]?.[c]?.setAttribute('fill', colorOf(v))));
     },
   };
 }
@@ -134,7 +143,27 @@ export function matrix(
 /** A vector is a single-row (or column) heatmap grid. */
 export function vector(parent: Element, o: VectorOpts): Grid {
   const rows = o.vertical ? o.values.map((v) => [v]) : [o.values];
-  return matrix(parent, { x: o.x, y: o.y, rows, cell: o.cell, min: o.min, max: o.max });
+  return matrix(parent, { x: o.x, y: o.y, rows, cell: o.cell, min: o.min, max: o.max, colorFn: o.colorFn });
+}
+
+export interface LabelOpts {
+  x: number;
+  y: number;
+  text: string;
+  size?: number;
+  color?: string;
+  anchor?: 'start' | 'middle' | 'end';
+  mono?: boolean;
+}
+
+/** A text label in the scene's palette. Returns the element so scenes can update `textContent`. */
+export function label(parent: Element, o: LabelOpts): SVGTextElement {
+  const t = el('text', {
+    x: o.x, y: o.y, 'text-anchor': o.anchor ?? 'start', fill: o.color ?? '#e8ebf2', 'font-size': o.size ?? 13,
+    'font-family': o.mono ? 'ui-monospace, Menlo, monospace' : 'system-ui, sans-serif',
+  }, parent);
+  t.textContent = o.text;
+  return t;
 }
 
 export interface ArrowOpts {

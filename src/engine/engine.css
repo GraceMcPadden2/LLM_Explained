@@ -106,3 +106,29 @@ main { max-width: 72rem; }
 }
 .scene-step { margin: 0 0 var(--space-2); color: var(--color-yellow); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; }
 .scene-text { margin: 0; font-size: 1rem; color: var(--color-text); min-height: 4.5em; }
+
+/* Scene options: selectors and sliders above the playback controls */
+.scene-options { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-top: var(--space-2); }
+.scene-options:empty { display: none; }
+.choice-group { display: flex; align-items: center; gap: var(--space-1); flex-wrap: wrap; }
+.choice-legend { color: var(--color-text-muted); font-size: 0.85rem; margin-right: var(--space-1); }
+.choice-group button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0 var(--space-2);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+.choice-group button:hover { border-color: var(--color-blue); }
+.choice-group button[aria-pressed='true'] { background: var(--color-blue); color: var(--color-bg); border-color: var(--color-blue); }
+.slider-control input[type='range'] { accent-color: var(--color-blue); min-height: 2.75rem; }
+
+/* Clickable parts of the block diagram */
+.diagram-link { cursor: pointer; }
+.diagram-link:hover rect, .diagram-link:hover circle { stroke: var(--color-yellow); }
+.diagram-link:focus-visible { outline: 3px solid var(--color-yellow); outline-offset: 3px; }
