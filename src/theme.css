@@ -1,0 +1,36 @@
+/*
+ * Theme tokens — the single source of truth for the site's look.
+ * Dark, 3Blue1Brown-style: near-black background, blue + yellow accents.
+ * Later stories should reuse these variables instead of hard-coding values.
+ */
+:root {
+  /* Surfaces */
+  --color-bg: #0b0d12;
+  --color-surface: #151922;
+  --color-border: #2a3142;
+
+  /* Text */
+  --color-text: #e8ebf2;
+  --color-text-muted: #9aa3b8;
+
+  /* Accents */
+  --color-blue: #58c4dd;
+  --color-blue-strong: #3b8fd9;
+  --color-yellow: #ffd34d;
+  --color-red: #fc6255;
+  --color-green: #83c167;
+
+  /* Typography */
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 3rem;
+
+  --radius: 0.5rem;
+  --content-width: 48rem;
+}
