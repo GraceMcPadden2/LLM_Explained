@@ -59,6 +59,9 @@ The Vite `base` is `/LLM_Explained/` (see `vite.config.ts`). If the repository i
 
 ## License
 
-Copyright (c) 2026 Grace McPadden. Licensed under the [Creative Commons Attribution 4.0 International License (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). See [LICENSE](LICENSE). You may share and adapt the material, including commercially, as long as you give appropriate credit.
+Copyright (c) 2026 Grace McPadden. This project uses two licenses:
 
-Note: Creative Commons recommends that its licenses not be used for software. If you would rather license the source code separately (for example under MIT) and keep CC BY for the explanatory content, say so and the split is easy to make.
+- **Code** (TypeScript, CSS, build and config files): [MIT License](LICENSE).
+- **Educational content** (explanatory text, diagrams, animations, screenshots): [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/), full text in [LICENSE-CONTENT](LICENSE-CONTENT).
+
+Both let you share and adapt the work, including commercially. For the content, give appropriate credit and indicate any changes; for the code, keep the copyright notice.
