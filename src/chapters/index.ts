@@ -1,12 +1,15 @@
 import type { SceneDefinition } from '../engine/scene';
 import { placeholderScene } from './placeholder';
 import { attentionScene } from './attention';
+import { trainingChapter } from './training';
 
 export interface Chapter {
   id: string;
   title: string;
   summary: string;
   scene: SceneDefinition;
+  /** Optional interactive content rendered under the scene (e.g. a live demo). */
+  extra?: () => HTMLElement;
 }
 
 export const chapters: Chapter[] = [
@@ -18,10 +21,11 @@ export const chapters: Chapter[] = [
   ['mlp', 'MLP', 'A feed-forward network transforms each token on its own.', ['x', 'W₁', 'W₂']],
   ['residual-layernorm', 'Residuals & Layer Norm', 'Skip connections and normalization keep deep stacks stable.', ['x', '+', 'norm']],
   ['output', 'Output', 'The final vector is turned into probabilities over the vocabulary.', ['logits', 'softmax', 'next']],
-  ['training', 'Training', 'The model learns by predicting the next token and adjusting its weights.', ['predict', 'loss', 'update']],
 ].map(([id, title, summary, words]) => ({
   id: id as string,
   title: title as string,
   summary: summary as string,
   scene: id === 'attention' ? attentionScene() : placeholderScene(title as string, words as string[]),
 }));
+
+chapters.push(trainingChapter);
