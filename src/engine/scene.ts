@@ -10,7 +10,13 @@ export interface SceneDefinition {
   width?: number;
   height?: number;
   /** Build static SVG content once; return a pure `render(t)` used for every frame. */
-  build(svg: SVGSVGElement): (time: number) => void;
+  build(svg: SVGSVGElement, ctx: SceneContext): (time: number) => void;
+}
+
+/** Handed to `build` so a scene can ask for a redraw when external state changes. */
+export interface SceneContext {
+  /** Re-render the current frame (e.g. after the scene's data changed). */
+  redraw(): void;
 }
 
 export interface SceneOptions {
@@ -117,7 +123,7 @@ export class Scene {
     const canvas = q('.scene-canvas');
     const svg = createCanvas(def.width, def.height, def.title);
     canvas.appendChild(svg);
-    this.render = def.build(svg);
+    this.render = def.build(svg, { redraw: () => this.sync() });
 
     this.playBtn.addEventListener('click', () => this.togglePlay());
     q('[data-act=back]').addEventListener('click', () => this.timeline.stepBack());

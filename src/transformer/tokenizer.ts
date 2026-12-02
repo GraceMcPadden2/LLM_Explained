@@ -40,7 +40,7 @@ one two three four five six seven eight nine ten .
 hello world , this is a tiny model running in your browser .
 `;
 
-const WORD_RE = /[a-z0-9]+|[^\sa-z0-9]/g;
+export const WORD_RE = /[a-z0-9]+|[^\sa-z0-9]/g;
 
 function pretokenize(text: string): string[][] {
   const words = text.toLowerCase().match(WORD_RE) ?? [];
