@@ -1,7 +1,7 @@
 import './style.css';
 import './engine/engine.css';
 import { renderApp } from './app';
-import { chapters } from './chapters';
+import { chapterMeta } from './chapters/manifest';
 
 const root = document.getElementById('app');
-if (root) renderApp(root, chapters);
+if (root) renderApp(root, chapterMeta);
