@@ -15,13 +15,13 @@ export interface SceneDefinition {
 
 /** Handed to `build` so scenes can add interactive controls, add their own DOM, and ask for a redraw when state changes. */
 export interface SceneContext {
-  /** Compact row in the stage's bottom bar, above the playback controls, for selectors, sliders, etc. */
+  /** Container (above the playback controls) for selectors, sliders, etc. */
   options: HTMLElement;
   /** Redraw the current frame after scene state (selected head, token…) changed. */
   requestRender(): void;
   /** Re-render the current frame (e.g. after the scene's data changed). */
   redraw(): void;
-  /** Container below the full-screen stage, for scene-specific inputs and panels. */
+  /** Container below the transport controls, for scene-specific inputs and panels. */
   extra: HTMLElement;
 }
 
@@ -40,8 +40,6 @@ let sceneSeq = 0;
 export class Scene {
   readonly timeline: Timeline;
   readonly root: HTMLElement;
-  /** Overlay slot (top-left of the stage) for the title; a host may replace its content. */
-  head!: HTMLElement;
   private render: (t: number) => void = () => {};
   private raf = 0;
   private lastFrame = 0;
@@ -106,29 +104,23 @@ export class Scene {
     const { def } = this;
     this.root.innerHTML = `
       <div class="scene-stage">
-        <div class="scene-view">
-          <div class="scene-canvas" tabindex="0" role="group"
-               aria-label="${escapeAttr(def.title)} animation. Space plays or pauses, arrow keys step."></div>
-          <div class="scene-head"><p class="scene-title">${escapeHtml(def.title)}</p></div>
-          <aside class="scene-caption" aria-labelledby="${id}-cap">
-            <h3 id="${id}-cap" class="scene-step"></h3>
-            <p class="scene-text" aria-live="polite"></p>
-          </aside>
+        <div class="scene-canvas" tabindex="0" role="group"
+             aria-label="${escapeAttr(def.title)} animation. Space plays or pauses, arrow keys step."></div>
+        <div class="scene-options"></div>
+        <div class="scene-controls" role="toolbar" aria-label="Animation controls">
+          <button type="button" data-act="back" aria-label="Previous step">&#9664;&#9664;</button>
+          <button type="button" data-act="play" aria-label="Play">&#9654;</button>
+          <button type="button" data-act="forward" aria-label="Next step">&#9654;&#9654;</button>
+          <input type="range" min="0" max="1000" value="0" step="1" aria-label="Scrub timeline" />
+          <span class="scene-time" aria-hidden="true"></span>
         </div>
-        <div class="scene-dock">
-          <div class="scene-options"></div>
-          <div class="scene-controls" role="toolbar" aria-label="Animation controls">
-            <button type="button" data-act="back" aria-label="Previous step">&#9664;&#9664;</button>
-            <button type="button" data-act="play" aria-label="Play">&#9654;</button>
-            <button type="button" data-act="forward" aria-label="Next step">&#9654;&#9654;</button>
-            <input type="range" min="0" max="1000" value="0" step="1" aria-label="Scrub timeline" />
-            <span class="scene-time" aria-hidden="true"></span>
-          </div>
-        </div>
+        <div class="scene-extra"></div>
       </div>
-      <div class="scene-extra"></div>`;
+      <aside class="scene-caption" aria-labelledby="${id}-cap">
+        <h3 id="${id}-cap" class="scene-step"></h3>
+        <p class="scene-text" aria-live="polite"></p>
+      </aside>`;
     const q = <T extends HTMLElement>(s: string) => this.root.querySelector<T>(s)!;
-    this.head = q('.scene-head');
     this.controls = q('.scene-controls');
     this.playBtn = q('[data-act=play]');
     this.slider = q('input[type=range]');
@@ -201,8 +193,4 @@ export class Scene {
 
 function escapeAttr(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-}
-
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 }
