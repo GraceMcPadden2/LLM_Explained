@@ -56,7 +56,7 @@ export function renderApp(
       <div id="top"></div>
       <div id="hero-slot"></div>
       <div id="chapters"></div>
-      <section class="chapter references" id="references" aria-labelledby="references-h">
+      <section class="references" id="references" aria-labelledby="references-h">
         <h2 id="references-h">References</h2>
         <ol class="reference-list">
           <li>Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., Kaiser, Ł., Polosukhin, I.
