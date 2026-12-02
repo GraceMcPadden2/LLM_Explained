@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderApp } from './app';
 import { chapters } from './chapters';
 import { chapterMeta } from './chapters/manifest';
-import { Session } from './session';
+import { DEFAULT_TEXT, MAX_TEXT_LENGTH, Session } from './session';
 
 const fakeLoad = async (id: string) => chapters.find((c) => c.id === id)!;
 
@@ -63,6 +63,55 @@ describe('renderApp', () => {
     root.querySelector<HTMLAnchorElement>('.nav-list a[data-chapter="mlp"]')!.click();
     expect(parseHashText(location.hash)).toBe('Hi there');
     expect(location.hash.startsWith('#mlp')).toBe(true);
+  });
+
+  it('renders a landing with a prefilled, length-limited input and a Begin button', () => {
+    const root = mount();
+    const input = root.querySelector<HTMLInputElement>('#landing-sentence')!;
+    expect(input.value).toBe(DEFAULT_TEXT);
+    expect(input.maxLength).toBe(MAX_TEXT_LENGTH);
+    expect(root.querySelector('label[for="landing-sentence"]')).not.toBeNull();
+    expect(root.querySelector('#landing-form button[type="submit"]')!.textContent).toContain('Begin');
+  });
+
+  it('submitting sets the sentence and scrolls to tokenization; empty falls back to the example', () => {
+    const session = new Session();
+    const root = mount(session);
+    const scroll = vi.fn();
+    document.getElementById('tokenization')!.scrollIntoView = scroll;
+    const input = root.querySelector<HTMLInputElement>('#landing-sentence')!;
+    const form = root.querySelector<HTMLFormElement>('#landing-form')!;
+    input.value = 'Dogs bark';
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(session.current.text).toBe('Dogs bark');
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(location.hash.startsWith('#tokenization')).toBe(true);
+    input.value = '';
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(session.current.usingExample).toBe(true);
+    expect(session.current.effectiveText).toBe(DEFAULT_TEXT);
+    expect(scroll).toHaveBeenCalledTimes(2);
+  });
+
+  it('the example button submits the example sentence', () => {
+    const session = new Session('something else');
+    const root = mount(session);
+    root.querySelector<HTMLButtonElement>('#landing-example')!.click();
+    expect(session.current.text).toBe(DEFAULT_TEXT);
+  });
+
+  it('collapses the header text bar while the landing is in view', () => {
+    const root = mount();
+    const landing = root.querySelector<HTMLElement>('#landing')!;
+    const bar = root.querySelector('#text-bar')!;
+    landing.getBoundingClientRect = () => ({ bottom: 700 }) as DOMRect;
+    window.dispatchEvent(new Event('scroll'));
+    expect(root.classList.contains('landing-active')).toBe(true);
+    expect(bar.hasAttribute('inert')).toBe(true);
+    landing.getBoundingClientRect = () => ({ bottom: -10 }) as DOMRect;
+    window.dispatchEvent(new Event('scroll'));
+    expect(root.classList.contains('landing-active')).toBe(false);
+    expect(bar.hasAttribute('inert')).toBe(false);
   });
 
   it('shows a retry when a chapter fails to load', async () => {
