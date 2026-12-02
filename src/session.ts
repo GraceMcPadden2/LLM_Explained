@@ -1,4 +1,13 @@
-import { type ForwardTrace, type Model, WORD_RE, createModel, forward } from './transformer';
+import { type ForwardTrace, type Model, UNK, WORD_MARK, WORD_RE, createModel, forward } from './transformer';
+import {
+  DEFAULT_SAMPLING,
+  type Distribution,
+  type SamplingSettings,
+  clampSettings,
+  nextDistribution,
+  sampleCandidate,
+  unwritableIds,
+} from './sampling/sampling';
 
 export const DEFAULT_TEXT = 'The cat sat on the mat.';
 /** Longest sentence the input accepts (characters). */
@@ -43,20 +52,31 @@ export interface SessionState {
   spans: TokenSpan[];
   /** Index of the clicked token, or null. */
   selected: number | null;
+  /** Temperature / top-k / top-p used for the next-token distribution. */
+  sampling: SamplingSettings;
+  /** Next-token distribution after the last position, with the sampling settings applied. */
+  distribution: Distribution;
+  /** Vocabulary id of the clicked next-token candidate, or null. */
+  candidate: number | null;
+  /** The token most recently appended by "generate", cleared when the visitor edits the text. */
+  generated: { piece: string; probability: number; trimmed: boolean } | null;
 }
 
-type Kind = 'text' | 'selection';
+export type Kind = 'text' | 'selection' | 'sampling' | 'candidate';
 type Listener = () => void;
 
 /** Shared state for the whole page: one sentence, one trace from the inference library, one selected token. */
 export class Session {
   readonly model: Model;
   private state: SessionState;
-  private listeners: Record<Kind, Set<Listener>> = { text: new Set(), selection: new Set() };
+  private listeners: Record<Kind, Set<Listener>> = { text: new Set(), selection: new Set(), sampling: new Set(), candidate: new Set() };
+  /** Tokens that cannot be written back into the sentence (<unk>, bare word marks); never sampled. */
+  readonly unwritable: ReadonlySet<number>;
 
   constructor(initialText: string = DEFAULT_TEXT, model: Model = createModel()) {
     this.model = model;
-    this.state = this.compute(initialText, null);
+    this.unwritable = unwritableIds(model.tokenizer.vocab, UNK, WORD_MARK);
+    this.state = this.compute(initialText, null, DEFAULT_SAMPLING, null);
   }
 
   get current(): SessionState {
@@ -69,13 +89,54 @@ export class Session {
   }
 
   setText(text: string): void {
-    const clipped = text.slice(0, MAX_TEXT_LENGTH);
-    if (clipped === this.state.text) return;
-    const prev = this.state.selected;
-    const next = this.compute(clipped, prev);
+    this.applyText(text.slice(0, MAX_TEXT_LENGTH), null);
+  }
+
+  private applyText(text: string, generated: SessionState['generated']): void {
+    if (text === this.state.text && !generated) return;
+    const { selected, sampling, candidate } = this.state;
+    const next = this.compute(text, selected, sampling, generated, generated ? null : candidate);
     this.state = next;
     this.emit('text');
-    if (prev !== next.selected) this.emit('selection');
+    if (selected !== next.selected) this.emit('selection');
+    if (candidate !== next.candidate) this.emit('candidate');
+  }
+
+  /** Change temperature / top-k / top-p; values are clamped to their valid ranges. */
+  setSampling(patch: Partial<SamplingSettings>): void {
+    const sampling = clampSettings({ ...this.state.sampling, ...patch }, this.model.tokenizer.vocab.length);
+    const cur = this.state.sampling;
+    if (sampling.temperature === cur.temperature && sampling.topK === cur.topK && sampling.topP === cur.topP) return;
+    this.state = { ...this.state, sampling, distribution: this.distributionFor(this.state.trace, sampling) };
+    this.emit('sampling');
+  }
+
+  /** Click a next-token candidate (vocabulary id); clicking it again clears it. */
+  selectCandidate(id: number | null): void {
+    const valid = id !== null && this.state.distribution.candidates.some((c) => c.id === id) ? id : null;
+    const next = valid === this.state.candidate ? null : valid;
+    if (next === this.state.candidate) return;
+    this.state = { ...this.state, candidate: next };
+    this.emit('candidate');
+  }
+
+  /**
+   * Sample the next token from the current distribution and append it to the
+   * sentence. `rand` returns a uniform number in [0, 1). When the sentence would
+   * exceed the length limit the oldest words are dropped from the front.
+   */
+  generate(rand: () => number = Math.random): { piece: string; probability: number } {
+    const c = sampleCandidate(this.state.distribution, rand());
+    const added = c.token.replaceAll(WORD_MARK, ' ');
+    let text = (this.state.usingExample ? this.state.effectiveText : this.state.text) + added;
+    let trimmed = false;
+    while (text.length > MAX_TEXT_LENGTH) {
+      const cut = text.search(/\s\S/);
+      text = cut >= 0 ? text.slice(cut + 1) : text.slice(text.length - MAX_TEXT_LENGTH);
+      trimmed = true;
+    }
+    this.applyText(text, { piece: c.token, probability: c.probability, trimmed });
+    return { piece: c.token, probability: c.probability };
   }
 
   select(index: number | null): void {
@@ -94,7 +155,17 @@ export class Session {
     this.listeners[kind].forEach((fn) => fn());
   }
 
-  private compute(text: string, selected: number | null): SessionState {
+  private distributionFor(trace: ForwardTrace, sampling: SamplingSettings): Distribution {
+    return nextDistribution(trace.logits[trace.logits.length - 1], this.model.tokenizer.vocab, sampling, this.unwritable);
+  }
+
+  private compute(
+    text: string,
+    selected: number | null,
+    sampling: SamplingSettings,
+    generated: SessionState['generated'],
+    candidate: number | null = null,
+  ): SessionState {
     const effectiveText = text.trim() ? text : DEFAULT_TEXT;
     const trace = forward(this.model, effectiveText);
     const spans = tokenSpans(this.model, effectiveText).slice(0, trace.tokens.length);
@@ -106,6 +177,10 @@ export class Session {
       trace,
       spans,
       selected: selected !== null && selected < visible ? selected : null,
+      sampling,
+      distribution: this.distributionFor(trace, sampling),
+      candidate,
+      generated,
     };
   }
 }

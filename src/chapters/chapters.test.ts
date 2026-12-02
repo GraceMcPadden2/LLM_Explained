@@ -93,3 +93,86 @@ describe('input chapters', () => {
     expect(buildChapters(new Session()).map((c) => c.id)).toHaveLength(9);
   });
 });
+
+describe('output chapter', () => {
+  const outputOf = (session: Session) => buildChapters(session).find((c) => c.id === 'output')!;
+
+  it('draws candidates from the real distribution and rebuilds when sampling or text change', () => {
+    const session = new Session('the cat sat');
+    const ch = outputOf(session);
+    const scene = new Scene(ch.scene, { reducedMotion: false });
+    scene.setProgress(1);
+    const rows = () => scene.root.querySelectorAll('[aria-label^="Inspect candidate"]');
+    expect(rows()).toHaveLength(12);
+    const top = session.current.distribution.candidates[0];
+    expect(scene.root.querySelector('svg')!.textContent).toContain(top.token.slice(0, 9));
+    session.setSampling({ topK: 3 });
+    scene.setProgress(13 / 17);
+    expect(scene.root.querySelector('svg')!.textContent).toContain('kept 3');
+    session.setText('a dog sat on the');
+    scene.setProgress(0);
+    expect(rows()).toHaveLength(12);
+  });
+
+  it('clicking a scene row selects the candidate', () => {
+    const session = new Session('the cat sat');
+    const scene = new Scene(outputOf(session).scene, { reducedMotion: false });
+    scene.root.querySelector<SVGElement>('[aria-label^="Inspect candidate"]')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(session.current.candidate).toBe(session.current.distribution.candidates[0].id);
+  });
+
+  it('panel controls update the session live and the list reflects top-k', () => {
+    const session = new Session('the cat sat');
+    const panel = outputOf(session).extra!();
+    const set = (sel: string, v: string) => {
+      const input = panel.querySelector<HTMLInputElement>(sel)!;
+      input.value = v;
+      input.dispatchEvent(new Event('input'));
+    };
+    set('input[id$="-t"]', '0.5');
+    expect(session.current.sampling.temperature).toBe(0.5);
+    set('input[id$="-k"]', '3');
+    expect(panel.querySelectorAll('.output-row:not(.is-cut)')).toHaveLength(3);
+    set('input[id$="-p"]', '0.05');
+    expect(panel.querySelectorAll('.output-row:not(.is-cut)')).toHaveLength(1);
+    expect(panel.textContent).toContain('not trained to convergence');
+  });
+
+  it('clicking a candidate shows its logit and probability computation', () => {
+    const session = new Session('the cat sat');
+    const panel = outputOf(session).extra!();
+    panel.querySelector<HTMLButtonElement>('.output-row')!.click();
+    const c = session.current.distribution.candidates[0];
+    expect(panel.querySelector('.output-detail')!.textContent).toContain(c.logit.toFixed(3));
+    expect(panel.querySelectorAll('.output-steps li')).toHaveLength(5);
+    expect(panel.querySelector('.output-steps')!.textContent).toContain('Softmax');
+    panel.querySelector<HTMLButtonElement>('.output-detail-close')!.click();
+    expect(session.current.candidate).toBeNull();
+  });
+
+  it('generate appends the sampled token and updates the whole page', () => {
+    const session = new Session('the cat sat');
+    const panel = outputOf(session).extra!();
+    const before = session.current.trace.tokens.length;
+    const events: string[] = [];
+    session.subscribe('text', () => events.push('text'));
+    const top = session.current.distribution.candidates[0].token;
+    const { piece } = session.generate(() => 0);
+    expect(piece).toBe(top);
+    expect(events).toEqual(['text']);
+    expect(session.current.text).toBe('the cat sat' + piece.replaceAll('▁', ' '));
+    expect(session.current.trace.tokens.length).toBeGreaterThanOrEqual(before);
+    expect(panel.querySelector('.output-status')!.textContent).toContain('page has updated');
+    expect(panel.querySelector('.output-context')!.textContent).toContain(session.current.text.slice(-10));
+  });
+
+  it('generate never exceeds the length limit and never picks unwritable tokens', () => {
+    const session = new Session('the cat sat');
+    for (let i = 0; i < 40; i++) {
+      const { piece } = session.generate();
+      const id = session.model.tokenizer.vocab.indexOf(piece);
+      expect(session.unwritable.has(id)).toBe(false);
+      expect(session.current.text.length).toBeLessThanOrEqual(48);
+    }
+  });
+});

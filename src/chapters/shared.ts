@@ -1,6 +1,6 @@
 import type { SceneDefinition } from '../engine/scene';
 import { type Tween, el, tweenValue } from '../engine/svg';
-import type { Session, SessionState } from '../session';
+import type { Kind, Session, SessionState } from '../session';
 
 export const COLORS = { text: '#e8ebf2', muted: '#9aa3b8', blue: '#58c4dd', yellow: '#ffd34d', surface: '#151922' };
 export const MONO = 'ui-monospace, Menlo, monospace';
@@ -12,11 +12,15 @@ export interface LiveApi {
   session: Session;
   /** Register a restyle callback that runs on every selection change. */
   onSelectionChange(fn: Refresher): void;
+  /** Register a restyle callback for another kind of session change (e.g. 'candidate'). */
+  onChange(kind: Kind, fn: Refresher): void;
 }
 
 export interface LiveSceneSpec extends Omit<SceneDefinition, 'build'> {
   /** Draw the scene for the current session state; return a pure render(t). */
   buildFor(svg: SVGSVGElement, state: SessionState, api: LiveApi): (time: number) => void;
+  /** Extra session changes that redraw the whole scene (the sentence always does). */
+  rebuildOn?: Kind[];
 }
 
 /**
@@ -24,25 +28,37 @@ export interface LiveSceneSpec extends Omit<SceneDefinition, 'build'> {
  * sentence changes (the timeline position is kept) and restyles on token selection.
  */
 export function liveScene(session: Session, spec: LiveSceneSpec): SceneDefinition {
-  const { buildFor, ...def } = spec;
+  const { buildFor, rebuildOn = [], ...def } = spec;
   return {
     ...def,
     build(svg, ctx) {
       let render: (t: number) => void = () => {};
       let refreshers: Refresher[] = [];
-      const api: LiveApi = { session, onSelectionChange: (fn) => refreshers.push(fn) };
+      let others: { kind: Kind; fn: Refresher }[] = [];
+      const api: LiveApi = {
+        session,
+        onSelectionChange: (fn) => refreshers.push(fn),
+        onChange: (kind, fn) => others.push({ kind, fn }),
+      };
       const rebuild = () => {
         svg.replaceChildren();
         refreshers = [];
+        others = [];
         render = buildFor(svg, session.current, api);
         refreshers.forEach((fn) => fn());
+        others.forEach((o) => o.fn());
       };
       rebuild();
-      session.subscribe('text', () => {
+      const rebuildAndDraw = () => {
         rebuild();
         ctx.redraw();
-      });
+      };
+      session.subscribe('text', rebuildAndDraw);
+      rebuildOn.forEach((kind) => session.subscribe(kind, rebuildAndDraw));
       session.subscribe('selection', () => refreshers.forEach((fn) => fn()));
+      for (const kind of ['candidate'] as const) {
+        if (!rebuildOn.includes(kind)) session.subscribe(kind, () => others.filter((o) => o.kind === kind).forEach((o) => o.fn()));
+      }
       return (t) => render(t);
     },
   };

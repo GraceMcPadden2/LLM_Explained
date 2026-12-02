@@ -2,6 +2,7 @@ import type { SceneDefinition } from '../engine/scene';
 import { type Session, getSession } from '../session';
 import { createTokenDetail } from '../ui/tokenDetail';
 import { embeddingsScene } from './embeddings';
+import { outputChapter } from './output';
 import { placeholderScene } from './placeholder';
 import { positionalScene } from './positional';
 import { tokenizationScene } from './tokenization';
@@ -49,13 +50,13 @@ const upcoming: [string, string, string, string[]][] = [
   ['multi-head', 'Multi-Head Attention', 'Several attention heads capture different relationships in parallel.', ['head 1', 'head 2', 'head 3']],
   ['mlp', 'MLP', 'A feed-forward network transforms each token on its own.', ['x', 'W₁', 'W₂']],
   ['residual-layernorm', 'Residuals & Layer Norm', 'Skip connections and normalization keep deep stacks stable.', ['x', '+', 'norm']],
-  ['output', 'Output', 'The final vector is turned into probabilities over the vocabulary.', ['logits', 'softmax', 'next']],
 ];
 
 export function buildChapters(session: Session): Chapter[] {
   return [
     ...inputChapters(session),
     ...upcoming.map(([id, title, summary, words]) => ({ id, title, summary, scene: placeholderScene(title, words) })),
+    outputChapter(session),
     trainingChapter,
   ];
 }
