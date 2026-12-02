@@ -1,5 +1,6 @@
 import { Scene } from './engine/scene';
 import type { Chapter } from './chapters';
+import { type Session, MAX_TEXT_LENGTH, getSession } from './session';
 
 /** Which chapter is "current" given each section's top offset from the viewport. Pure for testing. */
 export function activeChapterIndex(tops: number[], threshold: number): number {
@@ -17,7 +18,7 @@ export function sectionProgress(top: number, height: number, viewport: number): 
   return Math.min(1, Math.max(0, -top / span));
 }
 
-export function renderApp(root: HTMLElement, chapters: Chapter[]): void {
+export function renderApp(root: HTMLElement, chapters: Chapter[], session: Session = getSession()): void {
   root.innerHTML = `
     <a class="skip-link" href="#chapters">Skip to chapters</a>
     <header class="site-header">
@@ -26,6 +27,12 @@ export function renderApp(root: HTMLElement, chapters: Chapter[]): void {
       <label class="scroll-toggle">
         <input type="checkbox" id="scroll-sync" /> Scroll drives animation
       </label>
+      <div class="text-bar">
+        <label for="sentence">Your sentence</label>
+        <input id="sentence" type="text" maxlength="${MAX_TEXT_LENGTH}" autocomplete="off" spellcheck="false"
+               placeholder="Type a sentence…" />
+        <span class="text-hint" id="sentence-hint" aria-live="polite"></span>
+      </div>
     </header>
     <main id="top">
       <section class="hero">
@@ -34,6 +41,17 @@ export function renderApp(root: HTMLElement, chapters: Chapter[]): void {
       </section>
       <div id="chapters"></div>
     </main>`;
+
+  const input = root.querySelector<HTMLInputElement>('#sentence')!;
+  const hint = root.querySelector('#sentence-hint')!;
+  input.value = session.current.text;
+  const updateHint = () => {
+    const { usingExample, trace } = session.current;
+    hint.textContent = usingExample ? 'Empty: showing an example' : `${trace.tokens.length} tokens`;
+  };
+  input.addEventListener('input', () => session.setText(input.value));
+  session.subscribe('text', updateHint);
+  updateHint();
 
   const navList = root.querySelector('.nav-list')!;
   const container = root.querySelector('#chapters')!;
@@ -58,6 +76,7 @@ export function renderApp(root: HTMLElement, chapters: Chapter[]): void {
     section.innerHTML = `<h2 id="${ch.id}-h"><span class="chapter-num">${i + 1}</span> ${ch.title}</h2><p class="chapter-summary">${ch.summary}</p>`;
     const scene = new Scene(ch.scene);
     section.appendChild(scene.root);
+    if (ch.panel) section.appendChild(ch.panel());
     container.appendChild(section);
     scenes.push(scene);
     sections.push(section);

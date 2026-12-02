@@ -47,6 +47,14 @@ export function heatColor(v: number, min = 0, max = 1): string {
   return mixColor(HEAT_LOW, HEAT_HIGH, t);
 }
 
+const NEG = '#fc6255';
+
+/** Diverging color for signed values: negative → red, zero → surface, positive → blue. */
+export function divergingColor(v: number, absMax = 1): string {
+  const t = absMax === 0 ? 0 : clamp(Math.abs(v) / absMax);
+  return mixColor(HEAT_LOW, v < 0 ? NEG : HEAT_HIGH, t);
+}
+
 export interface Primitive {
   g: SVGGElement;
   /** Set opacity 0..1. */
@@ -70,12 +78,20 @@ export interface TokenOpts {
   text: string;
   color?: string;
   height?: number;
+  /** Fixed width; defaults to a width that follows the text length. */
+  width?: number;
+  fontSize?: number;
 }
 
-/** A rounded "pill" holding token text. Width follows text length. */
+/** Default pill width for a piece of text at a given height. */
+export function tokenWidth(text: string, height = 32): number {
+  return Math.max(height, text.length * 10 + 20);
+}
+
+/** A rounded "pill" holding token text. */
 export function token(parent: Element, o: TokenOpts): Primitive & { width: number } {
   const h = o.height ?? 32;
-  const width = Math.max(h, o.text.length * 10 + 20);
+  const width = o.width ?? tokenWidth(o.text, h);
   const p = primitive(parent, o.x, o.y);
   const color = o.color ?? '#58c4dd';
   el('rect', { width, height: h, rx: 6, fill: '#151922', stroke: color, 'stroke-width': 2 }, p.g);
@@ -86,7 +102,7 @@ export function token(parent: Element, o: TokenOpts): Primitive & { width: numbe
     'dominant-baseline': 'central',
     fill: '#e8ebf2',
     'font-family': 'ui-monospace, Menlo, monospace',
-    'font-size': 14,
+    'font-size': o.fontSize ?? 14,
   }, p.g);
   t.textContent = o.text;
   return { ...p, width };
@@ -100,6 +116,10 @@ export interface VectorOpts {
   min?: number;
   max?: number;
   vertical?: boolean;
+  cellW?: number;
+  cellH?: number;
+  gap?: number;
+  color?: (v: number) => string;
 }
 
 export interface Grid extends Primitive {
@@ -107,26 +127,43 @@ export interface Grid extends Primitive {
 }
 
 /** Heatmap grid; `rows` is row-major. */
-export function matrix(
-  parent: Element,
-  o: { x: number; y: number; rows: number[][]; cell?: number; min?: number; max?: number },
-): Grid {
+export interface MatrixOpts {
+  x: number;
+  y: number;
+  rows: number[][];
+  cell?: number;
+  /** Non-square cells: override width / height separately. */
+  cellW?: number;
+  cellH?: number;
+  /** Gap between cells in px (default 2). */
+  gap?: number;
+  min?: number;
+  max?: number;
+  /** Custom value → color mapping (e.g. `divergingColor`); overrides min/max. */
+  color?: (v: number) => string;
+}
+
+export function matrix(parent: Element, o: MatrixOpts): Grid {
   const cell = o.cell ?? 24;
+  const cw = o.cellW ?? cell;
+  const ch = o.cellH ?? cell;
+  const gap = o.gap ?? 2;
   const p = primitive(parent, o.x, o.y);
   const rects: SVGRectElement[][] = [];
   const min = o.min ?? 0;
   const max = o.max ?? 1;
+  const colorOf = o.color ?? ((v: number) => heatColor(v, min, max));
   o.rows.forEach((row, r) => {
     rects[r] = row.map((v, c) =>
       el('rect', {
-        x: c * cell, y: r * cell, width: cell - 2, height: cell - 2, rx: 3, fill: heatColor(v, min, max),
+        x: c * cw, y: r * ch, width: cw - gap, height: ch - gap, rx: Math.min(3, (cw - gap) / 2), fill: colorOf(v),
       }, p.g),
     );
   });
   return {
     ...p,
     setValues(values) {
-      values.forEach((row, r) => row.forEach((v, c) => rects[r]?.[c]?.setAttribute('fill', heatColor(v, min, max))));
+      values.forEach((row, r) => row.forEach((v, c) => rects[r]?.[c]?.setAttribute('fill', colorOf(v))));
     },
   };
 }
@@ -134,7 +171,7 @@ export function matrix(
 /** A vector is a single-row (or column) heatmap grid. */
 export function vector(parent: Element, o: VectorOpts): Grid {
   const rows = o.vertical ? o.values.map((v) => [v]) : [o.values];
-  return matrix(parent, { x: o.x, y: o.y, rows, cell: o.cell, min: o.min, max: o.max });
+  return matrix(parent, { x: o.x, y: o.y, rows, cell: o.cell, cellW: o.cellW, cellH: o.cellH, gap: o.gap, min: o.min, max: o.max, color: o.color });
 }
 
 export interface ArrowOpts {
