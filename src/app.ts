@@ -72,6 +72,10 @@ export function renderApp(
     <footer class="site-footer">
       <p>LLM Explained: a tiny transformer, running live in your browser.
         <a href="#top" data-chapter="">Back to top</a></p>
+      <p>Content licensed under
+        <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>;
+        code under the
+        <a href="https://github.com/GraceMcPadden2/LLM_Explained/blob/main/LICENSE" rel="noopener">MIT License</a>.</p>
     </footer>`;
 
   root.querySelector('#hero-slot')!.replaceWith(renderHero(metas, session));

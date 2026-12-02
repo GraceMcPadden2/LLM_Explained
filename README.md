@@ -56,3 +56,12 @@ All colors, fonts, and spacing live as CSS variables in `src/theme.css`. Reuse t
 One-time setup: in the repo's **Settings → Pages**, set **Source** to **GitHub Actions**. Until this is done the deploy job fails with `Creating Pages deployment failed: Not Found` and the live URL returns 404. After the first successful deploy, check that <https://gracemcpadden2.github.io/LLM_Explained/> loads with its assets and that a deep link such as `/LLM_Explained/#attention` opens the right chapter.
 
 The Vite `base` is `/LLM_Explained/` (see `vite.config.ts`). If the repository is renamed, update it.
+
+## License
+
+Copyright (c) 2026 Grace McPadden. This project uses two licenses:
+
+- **Code** (TypeScript, CSS, build and config files): [MIT License](LICENSE).
+- **Educational content** (explanatory text, diagrams, animations, screenshots): [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/), full text in [LICENSE-CONTENT](LICENSE-CONTENT).
+
+Both let you share and adapt the work, including commercially. For the content, give appropriate credit and indicate any changes; for the code, keep the copyright notice.
