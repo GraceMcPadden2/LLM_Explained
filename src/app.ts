@@ -123,8 +123,10 @@ export function renderApp(
     section.className = 'chapter';
     section.id = ch.id;
     section.setAttribute('aria-labelledby', `${ch.id}-h`);
-    section.innerHTML = `<h2 id="${ch.id}-h"><span class="chapter-num">${i + 1}</span> ${ch.title}</h2>
-      <p class="chapter-summary">${ch.summary}</p>
+    section.innerHTML = `<div class="chapter-head">
+        <h2 id="${ch.id}-h"><span class="chapter-num">${i + 1}</span> ${ch.title}</h2>
+        <p class="chapter-summary">${ch.summary}</p>
+      </div>
       <div class="chapter-body"></div>`;
     const body = section.querySelector<HTMLElement>('.chapter-body')!;
     body.innerHTML = '<p class="chapter-loading" role="status">Loading chapter…</p>';
@@ -139,10 +141,13 @@ export function renderApp(
     if (state[i] !== 'idle') return;
     state[i] = 'loading';
     const body = bodies[i];
+    const section = sections[i];
     body.setAttribute('aria-busy', 'true');
     try {
       const ch = await load(metas[i].id, session);
       const scene = new Scene(ch.scene);
+      // The title and summary move into the stage as an overlay.
+      scene.head.replaceChildren(section.querySelector('.chapter-head')!);
       const frag = document.createDocumentFragment();
       frag.appendChild(scene.root);
       if (ch.extra) frag.appendChild(ch.extra());
