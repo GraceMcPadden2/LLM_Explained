@@ -36,7 +36,7 @@ export const DEFAULT_CONFIG: ModelConfig = {
   maxSeqLen: 64,
   seed: 1337,
   attentionSharpness: 2.5,
-  logitScale: 2.5,
+  logitScale: 1.8,
 };
 
 interface LayerWeights {
