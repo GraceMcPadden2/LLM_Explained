@@ -89,7 +89,7 @@ describe('input chapters', () => {
     expect(session.current.selected).toBeNull();
   });
 
-  it('buildChapters keeps all nine chapter ids', () => {
-    expect(buildChapters(new Session()).map((c) => c.id)).toHaveLength(9);
+  it('buildChapters keeps all ten chapter ids', () => {
+    expect(buildChapters(new Session()).map((c) => c.id)).toHaveLength(10);
   });
 });
