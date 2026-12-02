@@ -16,10 +16,18 @@ body {
 }
 
 main {
-  max-width: var(--content-width);
-  margin: 0 auto;
-  padding: var(--space-5) var(--space-3);
+  max-width: none;
+  margin: 0;
+  padding: 0;
 }
+
+/* Intro, landing and overview keep a readable column; chapter stages go edge to edge. */
+main > :not(#chapters) {
+  max-width: var(--content-width);
+  margin-inline: auto;
+  padding-inline: var(--space-3);
+}
+main > :first-child { padding-top: 0; }
 
 h1 {
   font-size: clamp(2.25rem, 6vw, 3.5rem);
