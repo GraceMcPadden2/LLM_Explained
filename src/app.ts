@@ -76,7 +76,7 @@ export function renderApp(root: HTMLElement, chapters: Chapter[], session: Sessi
     section.innerHTML = `<h2 id="${ch.id}-h"><span class="chapter-num">${i + 1}</span> ${ch.title}</h2><p class="chapter-summary">${ch.summary}</p>`;
     const scene = new Scene(ch.scene);
     section.appendChild(scene.root);
-    if (ch.panel) section.appendChild(ch.panel());
+    if (ch.extra) section.appendChild(ch.extra());
     container.appendChild(section);
     scenes.push(scene);
     sections.push(section);

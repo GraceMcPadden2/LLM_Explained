@@ -5,40 +5,41 @@ import { embeddingsScene } from './embeddings';
 import { placeholderScene } from './placeholder';
 import { positionalScene } from './positional';
 import { tokenizationScene } from './tokenization';
+import { trainingChapter } from './training';
 
 export interface Chapter {
   id: string;
   title: string;
   summary: string;
   scene: SceneDefinition;
-  /** Optional extra content rendered under the scene (e.g. the token detail panel). */
-  panel?: () => HTMLElement;
+  /** Optional interactive content rendered under the scene (e.g. a live demo). */
+  extra?: () => HTMLElement;
 }
 
 /** Chapters that run on the shared sentence. */
 export function inputChapters(session: Session): Chapter[] {
-  const panel = () => createTokenDetail(session);
+  const extra = () => createTokenDetail(session);
   return [
     {
       id: 'tokenization',
       title: 'Tokenization',
       summary: 'Text is split into tokens, the units the model reads.',
       scene: tokenizationScene(session),
-      panel,
+      extra,
     },
     {
       id: 'embeddings',
       title: 'Embeddings',
       summary: 'Each token ID becomes a vector that encodes meaning.',
       scene: embeddingsScene(session),
-      panel,
+      extra,
     },
     {
       id: 'positional-encoding',
       title: 'Positional Encoding',
       summary: 'Position information is mixed in so word order matters.',
       scene: positionalScene(session),
-      panel,
+      extra,
     },
   ];
 }
@@ -49,13 +50,13 @@ const upcoming: [string, string, string, string[]][] = [
   ['mlp', 'MLP', 'A feed-forward network transforms each token on its own.', ['x', 'W₁', 'W₂']],
   ['residual-layernorm', 'Residuals & Layer Norm', 'Skip connections and normalization keep deep stacks stable.', ['x', '+', 'norm']],
   ['output', 'Output', 'The final vector is turned into probabilities over the vocabulary.', ['logits', 'softmax', 'next']],
-  ['training', 'Training', 'The model learns by predicting the next token and adjusting its weights.', ['predict', 'loss', 'update']],
 ];
 
 export function buildChapters(session: Session): Chapter[] {
   return [
     ...inputChapters(session),
     ...upcoming.map(([id, title, summary, words]) => ({ id, title, summary, scene: placeholderScene(title, words) })),
+    trainingChapter,
   ];
 }
 
