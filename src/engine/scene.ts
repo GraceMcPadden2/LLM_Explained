@@ -9,18 +9,16 @@ export interface SceneDefinition {
   steps: Step[];
   width?: number;
   height?: number;
-  /**
-   * Build SVG content once; return a pure `render(t)` used for every frame.
-   * Interactive scenes can use `host` to add their own DOM and redraw on input.
-   */
-  build(svg: SVGSVGElement, host: SceneHost): (time: number) => void;
+  /** Build static SVG content once; return a pure `render(t)` used for every frame. */
+  build(svg: SVGSVGElement, ctx: SceneContext): (time: number) => void;
 }
 
-export interface SceneHost {
+/** Handed to `build` so a scene can ask for a redraw and add its own DOM. */
+export interface SceneContext {
+  /** Re-render the current frame (e.g. after the scene's data changed). */
+  redraw(): void;
   /** Container below the transport controls, for scene-specific inputs and panels. */
   extra: HTMLElement;
-  /** Redraw the current frame (call after changing scene-internal state). */
-  rerender(): void;
 }
 
 export interface SceneOptions {
@@ -128,10 +126,7 @@ export class Scene {
     const canvas = q('.scene-canvas');
     const svg = createCanvas(def.width, def.height, def.title);
     canvas.appendChild(svg);
-    this.render = def.build(svg, {
-      extra: q('.scene-extra'),
-      rerender: () => this.render(this.displayTime),
-    });
+    this.render = def.build(svg, { redraw: () => this.sync(), extra: q('.scene-extra') });
 
     this.playBtn.addEventListener('click', () => this.togglePlay());
     q('[data-act=back]').addEventListener('click', () => this.timeline.stepBack());

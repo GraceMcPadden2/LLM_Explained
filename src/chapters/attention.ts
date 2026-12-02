@@ -1,5 +1,5 @@
 import './attention.css';
-import type { SceneDefinition, SceneHost } from '../engine/scene';
+import type { SceneDefinition, SceneContext } from '../engine/scene';
 import { segment } from '../engine/easing';
 import { type Arrow, arrow, el, heatColor, mixColor } from '../engine/svg';
 import { HEAD, LAYER, MAX_TOKENS, computeAttention } from './attention-data';
@@ -114,7 +114,7 @@ export function attentionScene(initial = DEFAULT_SENTENCE): SceneDefinition {
   };
 }
 
-function buildAttention(svg: SVGSVGElement, host: SceneHost, initial: string): (t: number) => void {
+function buildAttention(svg: SVGSVGElement, host: SceneContext, initial: string): (t: number) => void {
   let data = computeAttention(initial);
   let sel: Selection = { row: Math.min(1, data.n - 1), col: Math.min(1, data.n - 1), dim: 0, block: 'q' };
   let paint: (t: number) => void = () => {};
@@ -147,7 +147,7 @@ function buildAttention(svg: SVGSVGElement, host: SceneHost, initial: string): (
 
   function select(row: number, patch: Partial<Selection> = {}): void {
     sel = { ...sel, row, col: row, ...patch };
-    host.rerender();
+    host.redraw();
   }
 
   form.addEventListener('submit', (e) => {
@@ -162,11 +162,11 @@ function buildAttention(svg: SVGSVGElement, host: SceneHost, initial: string): (
     sel = { row: data.n - 1, col: data.n - 1, dim: 0, block: 'q' };
     draw();
     setStatus();
-    host.rerender();
+    host.redraw();
   });
   keySelect.addEventListener('change', () => {
     sel = { ...sel, col: Number(keySelect.value) };
-    host.rerender();
+    host.redraw();
   });
 
   // ---- SVG drawing ----
